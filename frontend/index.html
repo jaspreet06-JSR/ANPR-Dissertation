@@ -1,699 +1,608 @@
+
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
-    <title>ANPR Dissertation System</title>
-
-    <link
-        rel="stylesheet"
-        href="/frontend/css/style.css"
-    >
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#090e18">
+    <title>ANPR | Intelligent Recognition System</title>
+    <link rel="stylesheet" href="./css/style.css">
 </head>
 
 <body>
-
-    <!-- ================= HEADER ================= -->
-
     <header class="topbar">
-
-        <div class="brand">
-
-            <div class="brand-icon">
-                AN
+        <a class="brand" href="#" aria-label="ANPR Dashboard">
+            <div class="brand-icon">A</div>
+            <div class="brand-copy">
+                <h1>ANPR <span>VISION</span></h1>
+                <p>Intelligent Recognition System</p>
             </div>
+        </a>
 
-            <div>
-                <h1>ANPR System</h1>
-                <span>Automatic Number Plate Recognition</span>
+        <div class="topbar-right">
+            <div class="system-status">
+                <span class="status-dot"></span>
+                <span>System interface ready</span>
             </div>
-
+            <div class="version-label">VERSION 1.0.0</div>
         </div>
-
-        <div class="system-status">
-
-            <span class="status-dot"></span>
-
-            <span>
-                SYSTEM ONLINE
-            </span>
-
-        </div>
-
     </header>
 
-
-    <!-- ================= MAIN LAYOUT ================= -->
-
     <div class="app-container">
-
-        <!-- SIDEBAR -->
-
         <aside class="sidebar">
-
-            <nav>
-
-                <button
-                    class="nav-item active"
-                    data-section="dashboard"
-                >
-                    <span>▣</span>
-                    Dashboard
-                </button>
-
-                <button
-                    class="nav-item"
-                    data-section="image"
-                >
-                    <span>▧</span>
-                    Image ANPR
-                </button>
-
-                <button
-                    class="nav-item"
-                    data-section="video"
-                >
-                    <span>▶</span>
-                    Video ANPR
-                </button>
-
-                <button
-                    class="nav-item"
-                    data-section="camera"
-                >
-                    <span>◉</span>
-                    Live Camera
-                </button>
-
-                <button
-                    class="nav-item"
-                    data-section="history"
-                >
-                    <span>◫</span>
-                    Results
-                </button>
-
-            </nav>
-
-
-            <div class="sidebar-footer">
-
-                <div>
-                    <span class="small-label">
-                        VERSION
-                    </span>
-
-                    <strong>1.0.0</strong>
-                </div>
-
-                <div>
-                    <span class="small-label">
-                        MODEL
-                    </span>
-
-                    <strong>YOLOv8n</strong>
-                </div>
-
+            <div>
+                <p class="sidebar-label">WORKSPACE</p>
+                <nav aria-label="Main navigation">
+                    <button class="nav-item active" data-section="dashboard">
+                        <span class="nav-icon">▦</span>
+                        <span>Overview</span>
+                    </button>
+                    <button class="nav-item" data-section="image">
+                        <span class="nav-icon">▧</span>
+                        <span>Image analysis</span>
+                    </button>
+                    <button class="nav-item" data-section="video">
+                        <span class="nav-icon">▷</span>
+                        <span>Video analysis</span>
+                    </button>
+                    <button class="nav-item" data-section="camera">
+                        <span class="nav-icon">◎</span>
+                        <span>Live camera</span>
+                    </button>
+                    <button class="nav-item" data-section="history">
+                        <span class="nav-icon">◷</span>
+                        <span>Detection history</span>
+                    </button>
+                </nav>
             </div>
 
+            <div class="sidebar-footer">
+                <div class="sidebar-footer-icon">AI</div>
+                <div>
+                    <strong>ANPR Engine</strong>
+                    <span>YOLO + TrOCR pipeline</span>
+                </div>
+            </div>
         </aside>
 
-
-        <!-- MAIN CONTENT -->
-
         <main class="main-content">
-
-
-            <!-- ================= DASHBOARD ================= -->
-
-            <section
-                id="dashboard"
-                class="page-section active-section"
-            >
-
+            <section id="dashboard" class="page-section active-section">
                 <div class="page-header">
-
                     <div>
-
-                        <p class="eyebrow">
-                            COMPUTER VISION
-                        </p>
-
-                        <h2>
-                            Automatic Number Plate Recognition
-                        </h2>
-
+                        <p class="eyebrow">INTELLIGENT TRANSPORTATION SYSTEM</p>
+                        <h2>Recognition Dashboard</h2>
                         <p class="subtitle">
-                            Detect vehicles and analyze license plates
-                            using an AI-powered pipeline.
+                            Detect vehicles, locate number plates and recognize registration
+                            text through an integrated computer vision pipeline.
                         </p>
-
                     </div>
-
+                    <div class="page-indicator">
+                        <span class="status-dot"></span>
+                        Image mode
+                    </div>
                 </div>
-
-
-                <!-- STAT CARDS -->
 
                 <div class="stats-grid">
-
-                    <div class="stat-card">
-
-                        <div class="stat-label">
-                            VEHICLES DETECTED
+                    <article class="stat-card">
+                        <div class="stat-top">
+                            <span class="stat-label">VEHICLES DETECTED</span>
+                            <span class="stat-icon">▣</span>
                         </div>
+                        <div class="stat-value" id="vehicleCount">0</div>
+                        <p class="stat-footnote">Vehicle detection results</p>
+                    </article>
 
-                        <div
-                            class="stat-value"
-                            id="vehicleCount"
-                        >
-                            0
+                    <article class="stat-card">
+                        <div class="stat-top">
+                            <span class="stat-label">PLATES DETECTED</span>
+                            <span class="stat-icon">▤</span>
                         </div>
+                        <div class="stat-value" id="plateCount">0</div>
+                        <p class="stat-footnote">Number plate localization</p>
+                    </article>
 
-                    </div>
-
-
-                    <div class="stat-card">
-
-                        <div class="stat-label">
-                            PLATES DETECTED
+                    <article class="stat-card">
+                        <div class="stat-top">
+                            <span class="stat-label">OCR RESULTS</span>
+                            <span class="stat-icon">⌗</span>
                         </div>
+                        <div class="stat-value" id="ocrCount">0</div>
+                        <p class="stat-footnote">Recognized text results</p>
+                    </article>
 
-                        <div
-                            class="stat-value"
-                            id="plateCount"
-                        >
-                            0
+                    <article class="stat-card">
+                        <div class="stat-top">
+                            <span class="stat-label">PROCESSING TIME</span>
+                            <span class="stat-icon">◷</span>
                         </div>
-
-                    </div>
-
-
-                    <div class="stat-card">
-
-                        <div class="stat-label">
-                            OCR RESULTS
-                        </div>
-
-                        <div
-                            class="stat-value"
-                            id="ocrCount"
-                        >
-                            0
-                        </div>
-
-                    </div>
-
-
-                    <div class="stat-card">
-
-                        <div class="stat-label">
-                            PROCESSING TIME
-                        </div>
-
-                        <div
-                            class="stat-value"
-                            id="processingTime"
-                        >
-                            --
-                        </div>
-
-                    </div>
-
+                        <div class="stat-value stat-time" id="processingTime">--</div>
+                        <p class="stat-footnote">Latest image analysis</p>
+                    </article>
                 </div>
 
-
-                <!-- UPLOAD AREA -->
-
                 <div class="workspace-grid">
-
-                    <div class="panel upload-panel">
-
+                    <section class="panel upload-panel">
                         <div class="panel-header">
-
                             <div>
-
-                                <h3>
-                                    Image Analysis
-                                </h3>
-
-                                <p>
-                                    Upload a vehicle image
-                                    for detection.
-                                </p>
-
+                                <p class="section-kicker">INPUT SOURCE</p>
+                                <h3>Upload an image</h3>
+                                <p>Choose a vehicle image to start recognition.</p>
                             </div>
-
+                            <span class="panel-index">01</span>
                         </div>
 
-
-                        <div
-                            class="drop-zone"
-                            id="dropZone"
-                        >
-
-                            <div class="upload-icon">
-                                ↑
+                        <div class="drop-zone" id="dropZone">
+                            <div class="upload-illustration">
+                                <span>↑</span>
                             </div>
-
-                            <h3>
-                                Upload Vehicle Image
-                            </h3>
-
-                            <p>
-                                JPG, JPEG, PNG or WEBP
-                            </p>
-
-                            <button
-                                class="primary-button"
-                                id="selectImageButton"
-                            >
-                                Select Image
+                            <h3>Drop your image here</h3>
+                            <p>or select a file from your device</p>
+                            <button class="primary-button" id="selectImageButton" type="button">
+                                Browse images
                             </button>
-
                             <input
                                 type="file"
                                 id="imageInput"
                                 accept="image/jpeg,image/png,image/webp"
                                 hidden
                             >
-
+                            <div class="upload-formats">JPG · JPEG · PNG · WEBP</div>
                         </div>
 
+                        <div class="file-name" id="fileName">No image selected</div>
 
-                        <div
-                            class="file-name"
-                            id="fileName"
-                        >
-                            No image selected
-                        </div>
-
-
-                        <button
-                            class="analyze-button"
-                            id="analyzeButton"
-                            disabled
-                        >
-                            Analyze Image
+                        <button class="analyze-button" id="analyzeButton" type="button" disabled>
+                            <span>Run ANPR analysis</span>
+                            <span aria-hidden="true">→</span>
                         </button>
+                    </section>
 
-                    </div>
-
-
-                    <!-- PIPELINE -->
-
-                    <div class="panel pipeline-panel">
-
+                    <section class="panel pipeline-panel">
                         <div class="panel-header">
-
                             <div>
-
-                                <h3>
-                                    AI Pipeline
-                                </h3>
-
-                                <p>
-                                    Current processing stages
-                                </p>
-
+                                <p class="section-kicker">PROCESSING WORKFLOW</p>
+                                <h3>Recognition pipeline</h3>
+                                <p>Stages used to analyze the uploaded image.</p>
                             </div>
-
+                            <span class="panel-index">02</span>
                         </div>
-
 
                         <div class="pipeline">
-
                             <div class="pipeline-step completed">
-
-                                <span class="pipeline-number">
-                                    1
-                                </span>
-
+                                <span class="pipeline-number">01</span>
                                 <div>
-
-                                    <strong>
-                                        Image Input
-                                    </strong>
-
-                                    <small>
-                                        Image uploaded
-                                    </small>
-
+                                    <strong>Image input</strong>
+                                    <small>Upload and image preparation</small>
                                 </div>
-
+                                <span class="pipeline-check">✓</span>
                             </div>
-
 
                             <div class="pipeline-line"></div>
 
-
-                            <div
-                                class="pipeline-step"
-                                id="vehiclePipeline"
-                            >
-
-                                <span class="pipeline-number">
-                                    2
-                                </span>
-
+                            <div class="pipeline-step" id="vehiclePipeline">
+                                <span class="pipeline-number">02</span>
                                 <div>
-
-                                    <strong>
-                                        Vehicle Detection
-                                    </strong>
-
-                                    <small>
-                                        YOLOv8n
-                                    </small>
-
+                                    <strong>Vehicle detection</strong>
+                                    <small>YOLOv8 object detection</small>
                                 </div>
-
+                                <span class="pipeline-state">Ready</span>
                             </div>
-
 
                             <div class="pipeline-line"></div>
 
-
-                            <div class="pipeline-step">
-
-                                <span class="pipeline-number">
-                                    3
-                                </span>
-
+                            <div class="pipeline-step" id="platePipeline">
+                                <span class="pipeline-number">03</span>
                                 <div>
-
-                                    <strong>
-                                        Plate Detection
-                                    </strong>
-
-                                    <small>
-                                        Coming later
-                                    </small>
-
+                                    <strong>Number plate detection</strong>
+                                    <small>Custom trained YOLO model</small>
                                 </div>
-
+                                <span class="pipeline-state">Ready</span>
                             </div>
-
 
                             <div class="pipeline-line"></div>
 
-
-                            <div class="pipeline-step">
-
-                                <span class="pipeline-number">
-                                    4
-                                </span>
-
+                            <div class="pipeline-step" id="ocrPipeline">
+                                <span class="pipeline-number">04</span>
                                 <div>
-
-                                    <strong>
-                                        OCR
-                                    </strong>
-
-                                    <small>
-                                        Coming later
-                                    </small>
-
+                                    <strong>Text recognition</strong>
+                                    <small>TrOCR and plate validation</small>
                                 </div>
-
+                                <span class="pipeline-state">Ready</span>
                             </div>
-
                         </div>
 
-                    </div>
-
+                        <div class="pipeline-note">
+                            <span class="note-icon">i</span>
+                            <p>Pipeline stages are displayed for the image analysis workflow. Actual results depend on the uploaded image and model output.</p>
+                        </div>
+                    </section>
                 </div>
 
-
-                <!-- RESULTS -->
-
-                <div
-                    class="panel results-panel"
-                    id="resultsPanel"
-                >
-
-                    <div class="panel-header">
-
+                <section class="panel results-panel" id="resultsPanel">
+                    <div class="panel-header results-heading">
                         <div>
-
-                            <h3>
-                                Detection Results
-                            </h3>
-
-                            <p>
-                                Results from the latest analysis
-                            </p>
-
+                            <p class="section-kicker">ANALYSIS OUTPUT</p>
+                            <h3>Detection results</h3>
+                            <p>Annotated image and recognition details from the latest run.</p>
                         </div>
-
+                        <span class="results-live-label">LATEST RESULT</span>
                     </div>
-
 
                     <div class="results-content">
-
-                        <div class="image-container">
-
-                            <canvas
-                                id="resultCanvas"
-                            ></canvas>
-
-                            <div
-                                class="image-placeholder"
-                                id="imagePlaceholder"
-                            >
-                                No image analyzed yet
+                        <div class="image-column">
+                            <div class="result-image-heading">
+                                <strong>Annotated image</strong>
+                                <span>Detection preview</span>
                             </div>
-
+                            <div class="image-container">
+                                <canvas id="resultCanvas"></canvas>
+                                <div class="image-placeholder" id="imagePlaceholder">
+                                    <div class="placeholder-icon">▧</div>
+                                    <strong>No image analyzed yet</strong>
+                                    <span>Upload an image to view detection output.</span>
+                                </div>
+                            </div>
                         </div>
-
 
                         <div class="detection-details">
-
-                            <div class="detail-title">
-                                Detected Vehicles
+                            <div class="detail-title-row">
+                                <strong>Recognition details</strong>
+                                <span class="detail-count" id="resultCount">0</span>
                             </div>
-
-                            <div
-                                id="vehicleResults"
-                                class="vehicle-results"
-                            >
-
+                            <div id="vehicleResults" class="vehicle-results">
                                 <div class="empty-result">
-                                    No detections yet.
+                                    No detections yet. Results will appear here after analysis.
                                 </div>
-
                             </div>
+                        </div>
+                    </div>
+                </section>
+            </section>
 
+            <section id="image" class="page-section">
+                <div class="page-header">
+                    <div>
+                        <p class="eyebrow">IMAGE PROCESSING</p>
+                        <h2>Image ANPR</h2>
+                        <p class="subtitle">Single-image vehicle and number plate recognition.</p>
+                    </div>
+                </div>
+                <div class="panel information-panel">
+                    <div class="information-icon">▧</div>
+                    <h3>Image analysis workspace</h3>
+                    <p>Use the upload workspace on the Overview page to submit an image and view its recognition results.</p>
+                    <button class="primary-button" type="button" data-go-dashboard>
+                        Go to dashboard
+                    </button>
+                </div>
+            </section>
+
+            <section id="video" class="page-section">
+                <div class="page-header">
+                    <div>
+                        <p class="eyebrow">VIDEO PROCESSING</p>
+                        <h2>Video ANPR</h2>
+                        <p class="subtitle">Video-based vehicle detection and multi-frame recognition.</p>
+                    </div>
+                </div>
+
+                <div class="video-workspace-grid">
+                    <section class="panel video-upload-panel" aria-labelledby="videoUploadTitle">
+                        <div class="panel-header">
+                            <div>
+                                <p class="section-kicker">INPUT SOURCE</p>
+                                <h3 id="videoUploadTitle">Upload a video</h3>
+                                <p>Select an MP4 or AVI clip for vehicle tracking and plate recognition.</p>
+                            </div>
+                            <span class="panel-index">01</span>
                         </div>
 
+                        <div
+                            class="video-drop-zone"
+                            id="videoDropZone"
+                            tabindex="0"
+                            aria-label="Drop an MP4 or AVI video here, or browse to select one"
+                        >
+                            <div class="upload-illustration" aria-hidden="true">
+                                <span>▷</span>
+                            </div>
+                            <h3>Drop your video here</h3>
+                            <p>or select a file from your device</p>
+                            <button class="primary-button" id="selectVideoButton" type="button">
+                                Browse videos
+                            </button>
+                            <input
+                                type="file"
+                                id="videoInput"
+                                accept=".mp4,.avi,video/mp4,video/x-msvideo"
+                                hidden
+                            >
+                            <div class="upload-formats">MP4 · AVI · Maximum 200 MB</div>
+                        </div>
+
+                        <video
+                            id="videoMetadataProbe"
+                            class="video-metadata-probe"
+                            preload="metadata"
+                            muted
+                            playsinline
+                            aria-hidden="true"
+                        ></video>
+
+                        <div class="video-file-summary" id="videoFileSummary" hidden>
+                            <strong id="videoFileName"></strong>
+                            <span id="videoFileMetadata"></span>
+                        </div>
+                        <p
+                            class="video-message"
+                            id="videoUploadMessage"
+                            role="status"
+                            aria-live="polite"
+                            hidden
+                        ></p>
+                        <button class="analyze-button" id="submitVideoButton" type="button" disabled>
+                            <span>Start video ANPR</span>
+                            <span aria-hidden="true">→</span>
+                        </button>
+                    </section>
+
+                    <section class="panel video-job-panel" aria-labelledby="videoJobTitle">
+                        <div class="panel-header">
+                            <div>
+                                <p class="section-kicker">JOB STATUS</p>
+                                <h3 id="videoJobTitle">Processing progress</h3>
+                                <p>Video jobs run in the background. You can leave this section and return later.</p>
+                            </div>
+                            <span class="panel-index">02</span>
+                        </div>
+
+                        <div class="video-job-empty" id="videoJobEmpty">
+                            <span class="video-job-empty-icon" aria-hidden="true">◷</span>
+                            <strong>No video job yet</strong>
+                            <span>Choose a clip and start ANPR to see progress here.</span>
+                        </div>
+
+                        <div class="video-job-state" id="videoJobState" hidden aria-live="polite">
+                            <div class="video-job-state-heading">
+                                <span class="video-status-badge" id="videoStatusBadge">Queued</span>
+                                <span class="video-job-id" id="videoJobIdLabel"></span>
+                            </div>
+                            <p class="video-job-description" id="videoJobDescription"></p>
+                            <div
+                                class="video-progress-track"
+                                id="videoProgressTrack"
+                                role="progressbar"
+                                aria-label="Video processing progress"
+                                aria-valuemin="0"
+                                aria-valuemax="100"
+                                aria-valuenow="0"
+                            >
+                                <div class="video-progress-bar" id="videoProgressBar"></div>
+                            </div>
+                            <div class="video-progress-meta">
+                                <span id="videoProgressPercent">0%</span>
+                                <span id="videoProgressFrames">Waiting for processing</span>
+                            </div>
+                            <p class="video-message" id="videoJobMessage" role="status" hidden></p>
+                            <button class="secondary-button video-cancel-button" id="cancelVideoButton" type="button" hidden>
+                                Cancel processing
+                            </button>
+                        </div>
+                    </section>
+                </div>
+
+                <section class="panel video-results-panel" id="videoResultsPanel" hidden>
+                    <div class="panel-header video-results-heading">
+                        <div>
+                            <p class="section-kicker">VIDEO OUTPUT</p>
+                            <h3>Recognition results</h3>
+                            <p>Validated registrations are separated from candidates that need review.</p>
+                        </div>
+                        <span class="results-live-label">COMPLETED JOB</span>
                     </div>
 
-                </div>
+                    <div class="video-results-layout">
+                        <section class="video-player-section" aria-labelledby="annotatedVideoTitle">
+                            <div class="video-result-title">
+                                <div>
+                                    <strong id="annotatedVideoTitle">Annotated video</strong>
+                                    <span id="annotatedVideoMetadata">Validated MP4 output</span>
+                                </div>
+                                <a
+                                    class="secondary-button video-download-button"
+                                    id="downloadVideoButton"
+                                    href="#"
+                                    download
+                                    hidden
+                                >
+                                    Download MP4
+                                </a>
+                            </div>
+                            <video
+                                class="annotated-video-player"
+                                id="annotatedVideoPlayer"
+                                controls
+                                playsinline
+                                preload="metadata"
+                                hidden
+                            ></video>
+                            <div class="video-results-error" id="videoResultsError" hidden>
+                                <p id="videoResultsErrorText"></p>
+                                <button class="secondary-button" id="retryVideoResultsButton" type="button">
+                                    Retry loading results
+                                </button>
+                            </div>
+                        </section>
 
-            </section>
-
-
-            <!-- ================= IMAGE PAGE ================= -->
-
-            <section
-                id="image"
-                class="page-section"
-            >
-
-                <div class="page-header">
-
-                    <p class="eyebrow">
-                        IMAGE MODE
-                    </p>
-
-                    <h2>
-                        Image ANPR
-                    </h2>
-
-                    <p class="subtitle">
-                        Analyze a single image using the ANPR pipeline.
-                    </p>
-
-                </div>
-
-                <div class="panel">
-
-                    <p>
-                        Use the dashboard upload area to analyze
-                        vehicle images.
-                    </p>
-
-                </div>
-
-            </section>
-
-
-            <!-- ================= VIDEO PAGE ================= -->
-
-            <section
-                id="video"
-                class="page-section"
-            >
-
-                <div class="page-header">
-
-                    <p class="eyebrow">
-                        VIDEO MODE
-                    </p>
-
-                    <h2>
-                        Video ANPR
-                    </h2>
-
-                    <p class="subtitle">
-                        Video processing will be added in the next stage.
-                    </p>
-
-                </div>
-
-                <div class="coming-soon">
-
-                    <div class="coming-icon">
-                        ▶
+                        <section class="video-summary-section" aria-labelledby="videoSummaryTitle">
+                            <div class="video-summary-heading">
+                                <strong id="videoSummaryTitle">Recognition summary</strong>
+                                <span id="videoSummaryMetadata"></span>
+                            </div>
+                            <div class="video-summary-grid">
+                                <article class="video-summary-card">
+                                    <span>TRACKED VEHICLES</span>
+                                    <strong id="videoTrackedVehicleCount">0</strong>
+                                </article>
+                                <article class="video-summary-card">
+                                    <span>PLATE OBSERVATIONS</span>
+                                    <strong id="videoPlateObservationCount">0</strong>
+                                </article>
+                                <article class="video-summary-card">
+                                    <span>SELECTED CANDIDATES</span>
+                                    <strong id="videoSelectedCandidateCount">0</strong>
+                                </article>
+                                <article class="video-summary-card accepted">
+                                    <span>ACCEPTED</span>
+                                    <strong id="videoAcceptedCount">0</strong>
+                                </article>
+                                <article class="video-summary-card review">
+                                    <span>REVIEW REQUIRED</span>
+                                    <strong id="videoReviewCount">0</strong>
+                                </article>
+                                <article class="video-summary-card">
+                                    <span>NOT RECOGNIZED</span>
+                                    <strong id="videoNotRecognizedCount">0</strong>
+                                </article>
+                            </div>
+                        </section>
                     </div>
 
-                    <h3>
-                        Video Processing
-                    </h3>
-
-                    <p>
-                        Vehicle tracking and multi-frame recognition
-                        will be integrated here.
-                    </p>
-
+                    <section class="video-vehicles-section" aria-labelledby="videoVehiclesTitle">
+                        <div class="video-vehicles-heading">
+                            <div>
+                                <h3 id="videoVehiclesTitle">Tracked vehicles</h3>
+                                <p>Review the selected plate candidate and its frame-level observations.</p>
+                            </div>
+                            <span class="detail-count" id="videoVehicleCardCount">0</span>
+                        </div>
+                        <div class="video-vehicle-results" id="videoVehicleResults">
+                            <div class="empty-result">Recognition details will appear here after processing.</div>
+                        </div>
+                    </section>
                 </div>
-
             </section>
 
-
-            <!-- ================= CAMERA PAGE ================= -->
-
-            <section
-                id="camera"
-                class="page-section"
-            >
-
+            <section id="camera" class="page-section">
                 <div class="page-header">
-
-                    <p class="eyebrow">
-                        LIVE MODE
-                    </p>
-
-                    <h2>
-                        Live Camera
-                    </h2>
-
-                    <p class="subtitle">
-                        Real-time ANPR camera processing.
-                    </p>
-
-                </div>
-
-                <div class="coming-soon">
-
-                    <div class="coming-icon">
-                        ◉
+                    <div>
+                        <p class="eyebrow">REAL-TIME PROCESSING</p>
+                        <h2>Live camera</h2>
+                        <p class="subtitle">
+                            Process sampled camera frames with the existing vehicle and plate recognition models.
+                        </p>
                     </div>
-
-                    <h3>
-                        Live Camera
-                    </h3>
-
-                    <p>
-                        Browser camera integration will be added
-                        after the image pipeline is stable.
-                    </p>
-
                 </div>
 
+                <div class="live-camera-workspace">
+                    <section class="panel live-camera-panel" aria-labelledby="liveCameraTitle">
+                        <div class="panel-header">
+                            <div>
+                                <p class="section-kicker">CAMERA INPUT</p>
+                                <h3 id="liveCameraTitle">Camera preview</h3>
+                                <p>Camera access starts only after you select Start Camera.</p>
+                            </div>
+                            <span class="live-state-badge" id="liveCameraStateBadge">OFFLINE</span>
+                        </div>
+
+                        <div class="live-camera-feed" id="liveCameraFeed">
+                            <video
+                                id="liveCameraVideo"
+                                autoplay
+                                muted
+                                playsinline
+                                aria-label="Live camera preview"
+                            ></video>
+                            <canvas id="liveCameraOverlay" aria-hidden="true"></canvas>
+                            <div class="live-camera-placeholder" id="liveCameraPlaceholder">
+                                <span class="live-camera-placeholder-icon">◎</span>
+                                <strong>Camera is off</strong>
+                                <span>Start the camera to preview and analyze frames.</span>
+                            </div>
+                        </div>
+                        <canvas id="liveCameraCapture" hidden></canvas>
+
+                        <div class="live-camera-controls">
+                            <button class="primary-button" id="startLiveCameraButton" type="button">
+                                Start Camera
+                            </button>
+                            <button class="secondary-button" id="stopLiveCameraButton" type="button" disabled>
+                                Stop Camera
+                            </button>
+                        </div>
+                        <p class="live-camera-status" id="liveCameraStatus" role="status" aria-live="polite">
+                            Camera is off. Select Start Camera to request permission.
+                        </p>
+
+                        <div class="live-metrics-grid" aria-live="polite">
+                            <article class="live-metric-card">
+                                <span>PROCESSING FPS</span>
+                                <strong id="liveProcessingFps">--</strong>
+                            </article>
+                            <article class="live-metric-card">
+                                <span>INFERENCE LATENCY</span>
+                                <strong id="liveInferenceLatency">--</strong>
+                            </article>
+                            <article class="live-metric-card">
+                                <span>ACTIVE TRACKS</span>
+                                <strong id="liveActiveTracks">0</strong>
+                            </article>
+                            <article class="live-metric-card">
+                                <span>PLATE OBSERVATIONS</span>
+                                <strong id="livePlateObservations">0</strong>
+                            </article>
+                        </div>
+                    </section>
+
+                    <section class="panel live-recognition-panel" aria-labelledby="liveRecognitionTitle">
+                        <div class="panel-header">
+                            <div>
+                                <p class="section-kicker">LIVE RESULTS</p>
+                                <h3 id="liveRecognitionTitle">Vehicle recognition</h3>
+                                <p>Uncertain OCR remains marked for review.</p>
+                            </div>
+                            <span class="detail-count" id="liveRecognitionCount">0</span>
+                        </div>
+                        <div class="live-recognition-list" id="liveRecognitionResults" aria-live="polite">
+                            <div class="empty-result">
+                                Recognition results will appear when a vehicle is detected.
+                            </div>
+                        </div>
+                    </section>
+                </div>
             </section>
 
-
-            <!-- ================= HISTORY ================= -->
-
-            <section
-                id="history"
-                class="page-section"
-            >
-
+            <section id="history" class="page-section">
                 <div class="page-header">
-
-                    <p class="eyebrow">
-                        RESULTS
-                    </p>
-
-                    <h2>
-                        Detection History
-                    </h2>
-
-                    <p class="subtitle">
-                        Previous ANPR analysis results.
-                    </p>
-
-                </div>
-
-                <div class="panel">
-
-                    <div
-                        id="historyContent"
-                        class="history-content"
-                    >
-
-                        No previous results available.
-
+                    <div>
+                        <p class="eyebrow">SAVED ANALYSIS</p>
+                        <h2>Detection history</h2>
+                        <p class="subtitle">Review previously processed images and their detection summaries.</p>
                     </div>
-
                 </div>
-
+                <section class="panel history-panel">
+                    <div class="panel-header">
+                        <div>
+                            <h3>Previous analyses</h3>
+                            <p>Saved results from your ANPR sessions.</p>
+                        </div>
+                    </div>
+                    <div id="historyContent" class="history-content">
+                        <div class="empty-result">No previous results available.</div>
+                    </div>
+                </section>
             </section>
-
-
         </main>
-
     </div>
 
-
-    <!-- LOADING OVERLAY -->
-
-    <div
-        class="loading-overlay"
-        id="loadingOverlay"
-    >
-
+    <div class="loading-overlay" id="loadingOverlay" aria-live="polite" aria-busy="true">
         <div class="loader"></div>
-
-        <h3>
-            Processing Image
-        </h3>
-
-        <p>
-            Running vehicle detection...
-        </p>
-
+        <h3>Analyzing image</h3>
+        <p>Running the ANPR recognition pipeline. Please wait.</p>
     </div>
 
+    <div class="toast" id="errorToast" role="alert" aria-live="assertive"></div>
 
-    <!-- ERROR TOAST -->
-
-    <div
-        class="toast"
-        id="errorToast"
-    ></div>
-
-
-    <script src="/frontend/js/app.js"></script>
-
+    <script src="./js/app.js"></script>
 </body>
-
 </html>

@@ -16,6 +16,8 @@ env/
 data/uploads/*
 data/processed/*
 data/results/*
+data/video_work/*
+data/video_results/*
 
 # Jupyter
 .ipynb_checkpoints/

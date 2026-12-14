@@ -72,7 +72,13 @@ class PlateDetector:
                     "is required for plate detection."
                 ) from error
 
-    def detect(self, image):
+    def detect(
+        self,
+        image,
+        confidence_threshold=None,
+        iou_threshold=None,
+        image_size=None,
+    ):
 
         """
         Detect license plates.
@@ -86,11 +92,20 @@ class PlateDetector:
 
             return []
 
-        results = self.model(
-            image,
-            conf=self.confidence_threshold,
-            verbose=False
-        )
+        prediction_options = {
+            "conf": (
+                self.confidence_threshold
+                if confidence_threshold is None
+                else confidence_threshold
+            ),
+            "verbose": False,
+        }
+        if iou_threshold is not None:
+            prediction_options["iou"] = iou_threshold
+        if image_size is not None:
+            prediction_options["imgsz"] = image_size
+
+        results = self.model(image, **prediction_options)
 
         detections = []
 

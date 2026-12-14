@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -14,6 +15,26 @@ from app.api.routes_detection import (
 
 from app.api.routes_results import (
     router as results_router
+)
+
+from app.api.routes_video import (
+    router as video_router
+)
+
+from app.api.routes_live import (
+    router as live_router
+)
+
+from app.api.routes_detection import (
+    pipeline as anpr_pipeline
+)
+
+from app.services.video_job_service import (
+    VideoJobService
+)
+
+from app.services.live_camera_service import (
+    LiveCameraService
 )
 
 
@@ -35,6 +56,20 @@ PROCESSED_DIR = (
     "processed"
 )
 
+video_job_service = VideoJobService(anpr_pipeline)
+live_camera_service = LiveCameraService(anpr_pipeline)
+
+
+@asynccontextmanager
+async def lifespan(application):
+    application.state.video_job_service = video_job_service
+    application.state.live_camera_service = live_camera_service
+    try:
+        yield
+    finally:
+        live_camera_service.close_all()
+        video_job_service.shutdown()
+
 
 app = FastAPI(
     title="ANPR Dissertation System",
@@ -42,7 +77,8 @@ app = FastAPI(
         "Automatic Number Plate "
         "Recognition System"
     ),
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan,
 )
 
 
@@ -77,6 +113,14 @@ app.include_router(
 
 app.include_router(
     results_router
+)
+
+app.include_router(
+    video_router
+)
+
+app.include_router(
+    live_router
 )
 
 
