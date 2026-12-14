@@ -1,4 +1,83 @@
-# Video ANPR API
+# 🚘 Automatic Number Plate Recognition
+
+**Detect vehicles, locate number plates, and read plate text from images, live
+camera frames, and video.** This project combines a FastAPI backend with a
+browser dashboard for image analysis, live ANPR, and annotated video jobs.
+
+![Python](https://img.shields.io/badge/Python-3.x-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white)
+![OpenCV](https://img.shields.io/badge/Vision-OpenCV-5C3EE8?logo=opencv&logoColor=white)
+
+| Capability | What you get |
+| --- | --- |
+| 🖼️ Image analysis | Vehicle and plate detections, OCR text, confidence, and annotated results |
+| 📹 Video analysis | Tracked observations, job progress, and a downloadable annotated MP4 |
+| 📷 Live camera | Browser camera overlays, track summaries, and processing FPS/latency |
+| 📊 Evaluation | Held-out plate detection results and pipeline latency measurements |
+
+## Example outputs
+
+The dashboard presents each detected vehicle with its plate text, detector
+confidence, OCR confidence, and validation status. Live mode also displays
+tracking and processing information. The values below illustrate the response
+shape; actual detections depend on the input and model weights.
+
+```text
+Vehicle 1  ·  Detection 96.4%
+Plate      ·  MH12AB1234
+OCR        ·  89.0%  ·  Accepted
+Live       ·  1 vehicle  ·  1 active track  ·  518 ms inference
+```
+
+For video, the API returns a job status first. Once processing completes, the
+response includes links to the structured observations and annotated video:
+
+```json
+{
+  "job_id": "<job-id>",
+  "status": "completed",
+  "results_url": "/api/video/jobs/<job-id>/results",
+  "video_url": "/api/video/jobs/<job-id>/video"
+}
+```
+
+## Held-out live pipeline results
+
+These measurements use the project's held-out test split, simulated browser
+input at a maximum of 640×480, and JPEG quality 78. They measure plate-box
+detection, not OCR text accuracy.
+
+| Metric | Baseline | Live configuration |
+| --- | ---: | ---: |
+| Precision | 82.42% | **99.33%** |
+| Recall | 90.91% | 90.30% |
+| F1 score | 86.46% | **94.60%** |
+| False positives | 32 | **1** |
+| Mean pipeline latency | 503 ms | 518 ms |
+| Measured pipeline speed | 1.99 FPS | 1.93 FPS |
+
+The live settings reduced false positives while keeping recall close to the
+baseline. Exact plate-text accuracy, character error, false acceptance, and
+temporal identity accuracy are not reported because the dataset does not
+include those annotations.
+
+## Getting started
+
+Install the dependencies and start the FastAPI application from the project
+root. Use the model files configured by the project in `models/`.
+
+```sh
+python -m venv .venv
+source .venv/bin/activate       # Windows: .\\.venv\\Scripts\\activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+```
+
+Open the dashboard served by the application, or browse the API docs at
+`http://127.0.0.1:8000/docs`. The live camera asks for browser camera access
+when you start a session.
+
+## Video ANPR API
 
 The backend accepts MP4 and AVI files at `POST /api/video/jobs` as multipart
 form data in the `file` field. The `202 Accepted` response contains a `job_id`
