@@ -63,11 +63,21 @@ class InferenceService:
             image
         )
 
-    def detect_plates(self, image):
-
-        return self.plate_detector.detect(
-            image
-        )
+    def detect_plates(
+        self,
+        image,
+        confidence_threshold=None,
+        iou_threshold=None,
+        image_size=None,
+    ):
+        options = {}
+        if confidence_threshold is not None:
+            options["confidence_threshold"] = confidence_threshold
+        if iou_threshold is not None:
+            options["iou_threshold"] = iou_threshold
+        if image_size is not None:
+            options["image_size"] = image_size
+        return self.plate_detector.detect(image, **options)
 
     def analyze_plate_quality(
         self,

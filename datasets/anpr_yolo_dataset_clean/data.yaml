@@ -1,0 +1,6 @@
+path: /content/drive/MyDrive/ANPR_Project/anpr_yolo_dataset_clean
+train: images/train
+val: images/val
+test: images/test
+names:
+  0: license_plate

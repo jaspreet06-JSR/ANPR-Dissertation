@@ -1,12 +1,17 @@
 
 from pathlib import Path
+import threading
 from uuid import uuid4
 import time
 
 import cv2
+import numpy as np
 from PIL import Image
 
 from app.services.inference_service import InferenceService
+
+
+LIVE_PLATE_DUPLICATE_IOU_THRESHOLD = 0.5
 
 
 class ANPRPipeline:
@@ -41,6 +46,7 @@ class ANPRPipeline:
     def __init__(self):
 
         self.inference_service = InferenceService()
+        self.inference_lock = threading.RLock()
 
         self.project_root = (
             Path(__file__).resolve().parents[2]
@@ -58,7 +64,7 @@ class ANPRPipeline:
         )
 
     # ==================================================
-    # MAIN IMAGE PROCESSING
+    # IMAGE PROCESSING
     # ==================================================
 
     def process_image(self, image_path):
@@ -90,20 +96,296 @@ class ANPRPipeline:
                 "Unable to read image with OpenCV."
             )
 
-        annotated_image = original_image.copy()
+        with self.inference_lock:
+            frame_result, annotated_image = self._process_frame(
+                original_image,
+                image,
+                width=width,
+                height=height,
+            )
 
+        result_id = uuid4().hex
+
+        annotated_filename = (
+            f"{result_id}.jpg"
+        )
+
+        annotated_path = (
+            self.processed_dir
+            / annotated_filename
+        )
+
+        save_success = cv2.imwrite(
+            str(annotated_path),
+            annotated_image
+        )
+
+        if not save_success:
+            raise RuntimeError(
+                "Failed to save annotated image."
+            )
+
+        processing_time = (
+            time.perf_counter() - start_time
+        ) * 1000
+
+        return {
+            "result_id": result_id,
+            "success": frame_result["success"],
+            "image": {
+                "filename": image_path.name,
+                "width": width,
+                "height": height,
+            },
+            "files": {
+                "annotated_image": (
+                    f"/processed/{annotated_filename}"
+                )
+            },
+            "summary": frame_result["summary"],
+            "processing": {
+                "time_ms": round(
+                    processing_time,
+                    2
+                )
+            },
+            "vehicles": frame_result["vehicles"],
+        }
+
+    def process_frame(self, frame):
+        """
+        Process one OpenCV frame or PIL image without file I/O.
+
+        OpenCV arrays are interpreted as grayscale, BGR, or BGRA images.
+        Returns a JSON-compatible result and a separate annotated BGR frame.
+        """
+
+        start_time = time.perf_counter()
+
+        original_image, vehicle_image = self._prepare_frame(frame)
+
+        with self.inference_lock:
+            result, annotated_image = self._process_frame(
+                original_image,
+                vehicle_image,
+            )
+
+        result["processing"] = {
+            "time_ms": round(
+                (time.perf_counter() - start_time) * 1000,
+                2,
+            )
+        }
+
+        return result, annotated_image
+
+    def process_live_frame(
+        self,
+        frame,
+        plate_confidence_threshold=0.60,
+        plate_image_size=None,
+        stage_timings=None,
+    ):
+        """Process a frame with live-only detector settings and optional timings."""
+
+        start_time = time.perf_counter()
+        original_image, vehicle_image = self._prepare_frame(frame)
+
+        with self.inference_lock:
+            result, annotated_image = self._process_frame(
+                original_image,
+                vehicle_image,
+                plate_confidence_threshold=plate_confidence_threshold,
+                plate_image_size=plate_image_size,
+                stage_timings=stage_timings,
+            )
+
+        self._deduplicate_live_plates(result)
+        result["processing"] = {
+            "time_ms": round(
+                (time.perf_counter() - start_time) * 1000,
+                2,
+            )
+        }
+        return result, annotated_image
+
+    @staticmethod
+    def _deduplicate_live_plates(
+        result,
+        iou_threshold=LIVE_PLATE_DUPLICATE_IOU_THRESHOLD,
+    ):
+        indexed_plates = []
+        for vehicle_index, vehicle in enumerate(result["vehicles"]):
+            for plate_index, plate in enumerate(vehicle["license_plates"]):
+                indexed_plates.append((
+                    vehicle_index,
+                    plate_index,
+                    plate,
+                ))
+
+        kept = []
+        for candidate in sorted(
+            indexed_plates,
+            key=lambda item: float(item[2].get("confidence", 0.0)),
+            reverse=True,
+        ):
+            candidate_box = candidate[2]["bbox"]
+            duplicate = any(
+                ANPRPipeline._box_iou(
+                    candidate_box,
+                    accepted[2]["bbox"],
+                ) > iou_threshold
+                for accepted in kept
+            )
+            if not duplicate:
+                kept.append(candidate)
+
+        kept_indices = {
+            (vehicle_index, plate_index)
+            for vehicle_index, plate_index, _plate in kept
+        }
+        for vehicle_index, vehicle in enumerate(result["vehicles"]):
+            vehicle["license_plates"] = [
+                plate
+                for plate_index, plate
+                in enumerate(vehicle["license_plates"])
+                if (vehicle_index, plate_index) in kept_indices
+            ]
+
+        result["summary"]["plates_detected"] = len(kept)
+        result["summary"]["ocr_results"] = sum(
+            bool(plate.get("ocr", {}).get("recognized_text"))
+            for _vehicle_index, _plate_index, plate in kept
+        )
+        result["summary"]["validated_plates"] = sum(
+            plate.get("ocr", {}).get("status") == "accepted"
+            for _vehicle_index, _plate_index, plate in kept
+        )
+
+    @staticmethod
+    def _box_iou(first, second):
+        intersection_width = max(
+            0.0,
+            min(first["x2"], second["x2"])
+            - max(first["x1"], second["x1"]),
+        )
+        intersection_height = max(
+            0.0,
+            min(first["y2"], second["y2"])
+            - max(first["y1"], second["y1"]),
+        )
+        intersection = intersection_width * intersection_height
+        first_area = max(0.0, first["x2"] - first["x1"]) * max(
+            0.0,
+            first["y2"] - first["y1"],
+        )
+        second_area = max(0.0, second["x2"] - second["x1"]) * max(
+            0.0,
+            second["y2"] - second["y1"],
+        )
+        union = first_area + second_area - intersection
+        return intersection / union if union > 0 else 0.0
+
+    @staticmethod
+    def _prepare_frame(frame):
+        if isinstance(frame, Image.Image):
+            vehicle_image = frame.convert("RGB")
+            rgb_image = np.asarray(vehicle_image)
+            original_image = cv2.cvtColor(
+                rgb_image,
+                cv2.COLOR_RGB2BGR,
+            )
+            return original_image, vehicle_image
+
+        if not isinstance(frame, np.ndarray):
+            raise TypeError(
+                "Frame must be an OpenCV NumPy array or a PIL image."
+            )
+
+        if frame.size == 0:
+            raise ValueError(
+                "Frame contains no pixels."
+            )
+
+        if frame.dtype != np.uint8:
+            raise ValueError(
+                "OpenCV frames must use uint8 pixels."
+            )
+
+        if frame.ndim == 2:
+            original_image = cv2.cvtColor(
+                frame,
+                cv2.COLOR_GRAY2BGR,
+            )
+        elif frame.ndim == 3 and frame.shape[2] == 3:
+            original_image = frame.copy()
+        elif frame.ndim == 3 and frame.shape[2] == 4:
+            original_image = cv2.cvtColor(
+                frame,
+                cv2.COLOR_BGRA2BGR,
+            )
+        else:
+            raise ValueError(
+                f"Unsupported OpenCV frame shape: {frame.shape}"
+            )
+
+        if (
+            original_image.shape[0] == 0
+            or original_image.shape[1] == 0
+        ):
+            raise ValueError(
+                "Frame dimensions must be greater than zero."
+            )
+
+        rgb_image = cv2.cvtColor(
+            original_image,
+            cv2.COLOR_BGR2RGB,
+        )
+
+        return original_image, Image.fromarray(rgb_image)
+
+    def _process_frame(
+        self,
+        original_image,
+        image,
+        width=None,
+        height=None,
+        plate_confidence_threshold=None,
+        plate_image_size=None,
+        stage_timings=None,
+    ):
+        height = (
+            height
+            if height is not None
+            else original_image.shape[0]
+        )
+        width = (
+            width
+            if width is not None
+            else original_image.shape[1]
+        )
+
+        annotated_image = original_image.copy()
         processed_vehicles = []
 
         # --------------------------------------------------
-        # 2. VEHICLE DETECTION
+        # 1. VEHICLE DETECTION
         # --------------------------------------------------
 
-        vehicles = (
-            self.inference_service.detect_vehicles(image)
+        stage_started = (
+            time.perf_counter()
+            if stage_timings is not None
+            else None
+        )
+        vehicles = self.inference_service.detect_vehicles(image)
+        self._record_stage_time(
+            stage_timings,
+            "vehicle_detection_ms",
+            stage_started,
         )
 
         # --------------------------------------------------
-        # 3. PROCESS EACH DETECTED VEHICLE
+        # 2. PROCESS EACH DETECTED VEHICLE
         # --------------------------------------------------
 
         for index, vehicle in enumerate(
@@ -181,17 +463,35 @@ class ANPRPipeline:
                 continue
 
             # --------------------------------------------------
-            # 4. LICENSE PLATE DETECTION
+            # 3. LICENSE PLATE DETECTION
             # --------------------------------------------------
 
-            plate_detections = (
-                self.inference_service.detect_plates(
+            stage_started = (
+                time.perf_counter()
+                if stage_timings is not None
+                else None
+            )
+            if (
+                plate_confidence_threshold is None
+                and plate_image_size is None
+            ):
+                plate_detections = self.inference_service.detect_plates(
                     vehicle_crop
                 )
+            else:
+                plate_detections = self.inference_service.detect_plates(
+                    vehicle_crop,
+                    confidence_threshold=plate_confidence_threshold,
+                    image_size=plate_image_size,
+                )
+            self._record_stage_time(
+                stage_timings,
+                "plate_detection_ms",
+                stage_started,
             )
 
             # --------------------------------------------------
-            # 5. PROCESS EACH DETECTED PLATE
+            # 4. PROCESS EACH DETECTED PLATE
             # --------------------------------------------------
 
             for plate in plate_detections:
@@ -249,9 +549,14 @@ class ANPRPipeline:
                     continue
 
                 # --------------------------------------------------
-                # 6. PLATE QUALITY ANALYSIS
+                # 5. PLATE QUALITY ANALYSIS
                 # --------------------------------------------------
 
+                stage_started = (
+                    time.perf_counter()
+                    if stage_timings is not None
+                    else None
+                )
                 quality_result = (
                     self.inference_service
                     .analyze_plate_quality(
@@ -271,7 +576,7 @@ class ANPRPipeline:
                 )
 
                 # --------------------------------------------------
-                # 7. PLATE VISIBILITY ANALYSIS
+                # 6. PLATE VISIBILITY ANALYSIS
                 # --------------------------------------------------
 
                 visibility_result = (
@@ -287,9 +592,14 @@ class ANPRPipeline:
                         parent_shape=vehicle_crop.shape
                     )
                 )
+                self._record_stage_time(
+                    stage_timings,
+                    "plate_quality_visibility_ms",
+                    stage_started,
+                )
 
                 # --------------------------------------------------
-                # 8. IMAGE ENHANCEMENT
+                # 7. IMAGE ENHANCEMENT
                 # --------------------------------------------------
 
                 enhanced_images = {}
@@ -298,19 +608,34 @@ class ANPRPipeline:
 
                 if enhancement_required:
 
+                    stage_started = (
+                        time.perf_counter()
+                        if stage_timings is not None
+                        else None
+                    )
                     enhanced_images = (
                         self.inference_service
                         .enhance_plate(
                             plate_crop
                         )
                     )
+                    self._record_stage_time(
+                        stage_timings,
+                        "enhancement_ms",
+                        stage_started,
+                    )
 
                     enhancement_variants = list(
                         enhanced_images.keys()
                     )
+                    if plate_confidence_threshold is not None:
+                        enhanced_images = {
+                            "original": plate_crop,
+                            **enhanced_images,
+                        }
 
                 # --------------------------------------------------
-                # 9. OCR RECOGNITION AND VALIDATION
+                # 8. OCR RECOGNITION AND VALIDATION
                 # --------------------------------------------------
 
                 ocr_result = {
@@ -327,6 +652,11 @@ class ANPRPipeline:
                     "candidates": []
                 }
 
+                stage_started = (
+                    time.perf_counter()
+                    if stage_timings is not None
+                    else None
+                )
                 try:
 
                     # Reuse existing enhancement results.
@@ -364,9 +694,15 @@ class ANPRPipeline:
                         "selected_variant": None,
                         "candidates": []
                     }
+                finally:
+                    self._record_stage_time(
+                        stage_timings,
+                        "ocr_ms",
+                        stage_started,
+                    )
 
                 # --------------------------------------------------
-                # 10. PLATE ANNOTATION
+                # 9. PLATE ANNOTATION
                 # --------------------------------------------------
 
                 cv2.rectangle(
@@ -397,7 +733,7 @@ class ANPRPipeline:
                 )
 
                 # --------------------------------------------------
-                # 11. STORE PLATE RESULT
+                # 10. STORE PLATE RESULT
                 # --------------------------------------------------
 
                 plate_results.append({
@@ -481,7 +817,7 @@ class ANPRPipeline:
                 })
 
             # --------------------------------------------------
-            # 12. STORE VEHICLE RESULT
+            # 11. STORE VEHICLE RESULT
             # --------------------------------------------------
 
             processed_vehicles.append({
@@ -501,43 +837,6 @@ class ANPRPipeline:
 
                 "license_plates": plate_results
             })
-
-        # --------------------------------------------------
-        # 13. SAVE ANNOTATED IMAGE
-        # --------------------------------------------------
-
-        result_id = uuid4().hex
-
-        annotated_filename = (
-            f"{result_id}.jpg"
-        )
-
-        annotated_path = (
-            self.processed_dir
-            / annotated_filename
-        )
-
-        save_success = cv2.imwrite(
-            str(annotated_path),
-            annotated_image
-        )
-
-        if not save_success:
-            raise RuntimeError(
-                "Failed to save annotated image."
-            )
-
-        # --------------------------------------------------
-        # 14. PROCESSING TIME
-        # --------------------------------------------------
-
-        processing_time = (
-            time.perf_counter() - start_time
-        ) * 1000
-
-        # --------------------------------------------------
-        # 15. SUMMARY
-        # --------------------------------------------------
 
         plates_detected = sum(
             len(vehicle["license_plates"])
@@ -561,55 +860,27 @@ class ANPRPipeline:
             )
         )
 
-        # --------------------------------------------------
-        # 16. FINAL RESULT
-        # --------------------------------------------------
-
         result = {
-
-            "result_id": result_id,
-
             "success": True,
-
-            "image": {
-                "filename": image_path.name,
+            "frame": {
                 "width": width,
-                "height": height
+                "height": height,
             },
-
-            "files": {
-                "annotated_image": (
-                    f"/processed/{annotated_filename}"
-                )
-            },
-
             "summary": {
-
-                "vehicles_detected": len(
-                    processed_vehicles
-                ),
-
-                "plates_detected": (
-                    plates_detected
-                ),
-
-                "ocr_results": (
-                    ocr_results
-                ),
-
-                "validated_plates": (
-                    validated_plates
-                )
+                "vehicles_detected": len(processed_vehicles),
+                "plates_detected": plates_detected,
+                "ocr_results": ocr_results,
+                "validated_plates": validated_plates,
             },
-
-            "processing": {
-                "time_ms": round(
-                    processing_time,
-                    2
-                )
-            },
-
             "vehicles": processed_vehicles
         }
 
-        return result
+        return result, annotated_image
+
+    @staticmethod
+    def _record_stage_time(stage_timings, stage_name, started_at):
+        if stage_timings is not None and started_at is not None:
+            stage_timings[stage_name] = (
+                stage_timings.get(stage_name, 0.0)
+                + (time.perf_counter() - started_at) * 1000
+            )
