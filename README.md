@@ -55,17 +55,15 @@ response includes links to the structured observations and annotated video:
 
 ## 🎬 Video output
 
-Here is an annotated result from the video pipeline. Click the preview or the
-link below to open the MP4:
+This short preview plays and loops directly in the README. Open the full-length
+MP4 using the link below it:
 
 <p align="center">
-  <a href="docs/videos/annotated-anpr-demo.mp4">
-    <img src="docs/images/annotated-anpr-video-poster.jpg" alt="Preview frame from an annotated ANPR video showing vehicle tracks and recognized plates" width="800" />
-  </a>
+  <img src="docs/images/annotated-anpr-video-preview.gif" alt="Animated ANPR video preview showing tracked vehicles and recognized plates" width="800" />
 </p>
 
 <p align="center">
-  <a href="docs/videos/annotated-anpr-demo.mp4">▶ Watch or download the annotated ANPR video</a>
+  <a href="docs/videos/annotated-anpr-demo.mp4">▶ Open or download the full 47-second annotated ANPR video</a>
 </p>
 
 The preview shows tracked vehicles and plate recognition overlays. The sample
