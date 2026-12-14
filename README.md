@@ -19,8 +19,20 @@ browser dashboard for image analysis, live ANPR, and annotated video jobs.
 
 The dashboard presents each detected vehicle with its plate text, detector
 confidence, OCR confidence, and validation status. Live mode also displays
-tracking and processing information. The values below illustrate the response
-shape; actual detections depend on the input and model weights.
+tracking and processing information. These annotated frames show model output
+with vehicle boxes in green and plate boxes/labels in blue.
+
+<p align="center">
+  <img src="docs/images/anpr-multiple-vehicles.jpg" alt="ANPR detecting vehicles and number plates on a road" width="49%" />
+  <img src="docs/images/anpr-single-vehicle.jpg" alt="ANPR detecting a vehicle and reading its number plate" width="49%" />
+</p>
+
+<p align="center">
+  <em>Multi-vehicle detection and plate recognition</em> ·
+  <em>Single-vehicle detection and plate recognition</em>
+</p>
+
+Example result summary:
 
 ```text
 Vehicle 1  ·  Detection 96.4%
