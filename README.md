@@ -53,6 +53,24 @@ response includes links to the structured observations and annotated video:
 }
 ```
 
+## 🎬 Video output
+
+Here is an annotated result from the video pipeline. Click the preview or the
+link below to open the MP4:
+
+<p align="center">
+  <a href="docs/videos/annotated-anpr-demo.mp4">
+    <img src="docs/images/annotated-anpr-video-poster.jpg" alt="Preview frame from an annotated ANPR video showing vehicle tracks and recognized plates" width="800" />
+  </a>
+</p>
+
+<p align="center">
+  <a href="docs/videos/annotated-anpr-demo.mp4">▶ Watch or download the annotated ANPR video</a>
+</p>
+
+The preview shows tracked vehicles and plate recognition overlays. The sample
+clip is 47 seconds long, encoded as MP4 at 768×432 and 25 FPS.
+
 ## Held-out live pipeline results
 
 These measurements use the project's held-out test split, simulated browser
